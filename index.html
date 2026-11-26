@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeKid PH — 2D Child Safety Simulation & Parent Guide</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-kid {
+      font-family: 'Fredoka', sans-serif;
+    }
+    @keyframes pulseWarning {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.88; }
+    }
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-warning {
+      animation: pulseWarning 1s infinite ease-in-out;
+    }
+    .animate-safe-bounce {
+      animation: gentleBounce 1.4s infinite ease-in-out;
+    }
+    .avatar-transition {
+      transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), top 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-kid font-bold text-xl shadow">
+          SK
+        </div>
+        <div>
+          <h1 class="font-kid font-bold text-lg sm:text-xl text-slate-900 leading-tight">
+            SafeKid PH <span class="text-xs font-sans font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full ml-1">2D Web & APK Ready</span>
+          </h1>
+          <p class="text-xs text-slate-500">100% Online Child Home Safety & Hazard Awareness System</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openModal('guideModal')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+          Guide & Interpretation
+        </button>
+        <button onclick="openModal('apkModal')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">
+          APK & Setup Guide
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
+      <button id="tab-explorer" onclick="switchTab('explorer')" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white shadow-sm whitespace-nowrap">
+        1. 2D Explorer
+      </button>
+      <button id="tab-profile" onclick="switchTab('profile')" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap">
+        2. Child Profile & Customize
+      </button>
+      <button id="tab-parent" onclick="switchTab('parent')" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap">
+        3. Parent Logs & First-Aid
+      </button>
+    </div>
+  </nav>
+
+  <!-- Active Child Summary Strip -->
+  <div class="bg-slate-50 border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-700">Active Child:</span>
+        <span id="strip-child-info" class="font-bold text-emerald-700">Mika (7 yrs • Girl)</span>
+        <span id="strip-stage-badge" class="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800">Early Elementary Explorer</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span>Safe Actions: <strong id="stat-safe" class="text-emerald-700">0</strong></span>
+        <span>Hazard Touches: <strong id="stat-hazard" class="text-rose-600">0</strong></span>
+        <span>Awareness Score: <strong id="stat-score" class="text-indigo-700">100%</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-6">
+
+    <!-- TAB 1: 2D EXPLORER -->
+    <section id="section-explorer" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-kid text-xl sm:text-2xl font-bold text-slate-900">2D Virtual Home Explorer</h2>
+          <p class="text-xs sm:text-sm text-slate-600">Click an object in the room. Watch the customizable 2D child walk to it and see the safety feedback.</p>
+        </div>
+
+        <!-- Room Selector -->
+        <div class="flex gap-2">
+          <button onclick="selectRoom('kitchen')" id="room-btn-kitchen" class="room-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow">
+            Kusina (Kitchen)
+          </button>
+          <button onclick="selectRoom('living')" id="room-btn-living" class="room-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">
+            Sala (Living Room)
+          </button>
+          <button onclick="selectRoom('bathroom')" id="room-btn-bathroom" class="room-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">
+            Banyo (Bathroom)
+          </button>
+        </div>
+      </div>
+
+      <!-- 2D Interactive Room Stage -->
+      <div class="relative w-full h-[390px] sm:h-[430px] rounded-3xl overflow-hidden border-2 border-slate-300 shadow-md bg-gradient-to-b from-amber-50 via-orange-50/40 to-amber-100 select-none">
+        <!-- Room Label Watermark -->
+        <div class="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-slate-700 border border-slate-200 shadow-sm" id="room-title-badge">
+          Kusina (Kitchen)
+        </div>
+
+        <!-- Floor Strip -->
+        <div class="absolute bottom-0 inset-x-0 h-24 bg-amber-200/70 border-t-2 border-amber-300/80"></div>
+
+        <!-- Interactive Objects Container -->
+        <div id="room-objects-layer" class="absolute inset-0 z-10"></div>
+
+        <!-- Walking 2D Child Avatar -->
+        <div id="child-avatar-wrapper" class="avatar-transition absolute z-20 flex flex-col items-center pointer-events-none" style="left: 46%; top: 56%;">
+          <!-- Top Warning Sign (Shown on Hazard) -->
+          <div id="avatar-warning-sign" class="hidden animate-warning mb-1 px-2.5 py-1 rounded-full bg-rose-600 text-white text-xs font-bold shadow-lg flex items-center gap-1 whitespace-nowrap">
+            <span>⚠️</span>
+            <span id="avatar-warning-text">DANGER!</span>
+          </div>
+
+          <!-- Safe Badge (Shown on Safe Item) -->
+          <div id="avatar-safe-sign" class="hidden animate-safe-bounce mb-1 px-2.5 py-1 rounded-full bg-[#8fb996] text-slate-900 text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap">
+            <span>✓</span>
+            <span>SAFE CHOICE</span>
+          </div>
+
+          <!-- 2D Child SVG (7-8 Years Old Proportions) -->
+          <div id="avatar-svg-container"></div>
+
+          <!-- Child Name Tag -->
+          <div id="avatar-name-tag" class="mt-0.5 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[11px] font-semibold shadow">
+            Mika, 7
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Feedback & Classification Panel -->
+      <div id="feedback-card" class="rounded-2xl border-2 border-slate-200 bg-white p-4 sm:p-5 shadow-sm transition-all">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span id="feedback-icon" class="text-2xl">🧭</span>
+            <div>
+              <h3 id="feedback-title" class="font-kid text-lg font-bold text-slate-900">Ready to Explore</h3>
+              <p id="feedback-subtitle" class="text-xs text-slate-500">Tap any item inside the room to test what happens.</p>
+            </div>
+          </div>
+          <span id="feedback-badge" class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+            STATUS: WAITING
+          </span>
+        </div>
+
+        <div id="feedback-body" class="text-sm text-slate-700 space-y-2">
+          <p>Choose an item in the virtual room above. Red/Amber warnings highlight hazards and classify the danger; Sage Green and Light Pink cards show safe items and their positive contribution (<strong>Ambag</strong>) to the child.</p>
+        </div>
+      </div>
+
+      <!-- Color Legend & Ambag Guide -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <h3 class="font-kid text-base sm:text-lg font-bold text-slate-900 mb-3">Color Legend & Classification Guide</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="flex items-center gap-2 font-bold text-rose-800 mb-1">
+              <span class="w-3.5 h-3.5 rounded-full bg-rose-600 inline-block"></span>
+              <span>Alert Red (Severe Hazard)</span>
+            </div>
+            <p class="text-rose-900/85 text-xs">High-risk danger (burns, electric shock, poisoning, deep cuts). Triggers top warning sign & emergency guidance.</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="flex items-center gap-2 font-bold text-amber-800 mb-1">
+              <span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block"></span>
+              <span>Warning Amber (Caution)</span>
+            </div>
+            <p class="text-amber-900/85 text-xs">Moderate risk (slipping, choking, hot surfaces, or sharp edges) that requires adult rules and caution.</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[#e6f2e8] border border-[#8fb996]">
+            <div class="flex items-center gap-2 font-bold text-[#2f5236] mb-1">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#8fb996] inline-block"></span>
+              <span>Sage Green (Safe & Healthy)</span>
+            </div>
+            <p class="text-[#2f5236]/90 text-xs">Safe item that supports <strong>Ambag</strong>: physical health, hydration, hygiene, or safe daily habits.</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[#fce7f3] border border-[#f4a8c7]">
+            <div class="flex items-center gap-2 font-bold text-[#831843] mb-1">
+              <span class="w-3.5 h-3.5 rounded-full bg-[#f4a8c7] inline-block"></span>
+              <span>Light Pink (Safe & Growth)</span>
+            </div>
+            <p class="text-[#831843]/90 text-xs">Safe item that supports <strong>Ambag</strong>: learning, creativity, calmness, or positive play.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHILD PROFILE & CUSTOMIZATION -->
+    <section id="section-profile" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="font-kid text-xl sm:text-2xl font-bold text-slate-900 mb-1">Customize Child Profile (Parent / Guardian)</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mb-5">Decide the child's name, exact age, gender, and outfit color. Changes update the 2D avatar and safety context immediately.</p>
+
+        <form id="profile-form" onsubmit="saveProfile(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Child's Name / Nickname</label>
+            <input type="text" id="input-name" maxlength="20" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" placeholder="e.g., Mika or Leo" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Exact Age (1–12 Years Old)</label>
+            <input type="number" id="input-age" min="1" max="12" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+            <p class="text-[11px] text-slate-500 mt-1">Default is set for 7–8 year old elementary learners, customizable from 1 to 12.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Gender / Avatar Style</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-300 cursor-pointer hover:bg-slate-50">
+                <input type="radio" name="gender" value="girl" id="gender-girl" class="text-emerald-600" />
+                <span class="text-sm font-semibold text-slate-800">Girl (Babae)</span>
+              </label>
+              <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-300 cursor-pointer hover:bg-slate-50">
+                <input type="radio" name="gender" value="boy" id="gender-boy" class="text-emerald-600" />
+                <span class="text-sm font-semibold text-slate-800">Boy (Lalake)</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Shirt / Outfit Color</label>
+            <div class="flex items-center gap-3 flex-wrap">
+              <button type="button" onclick="pickShirtColor('#0ea5e9')" class="w-8 h-8 rounded-full bg-[#0ea5e9] border-2 border-white shadow ring-2 ring-slate-200"></button>
+              <button type="button" onclick="pickShirtColor('#ec4899')" class="w-8 h-8 rounded-full bg-[#ec4899] border-2 border-white shadow ring-2 ring-slate-200"></button>
+              <button type="button" onclick="pickShirtColor('#10b981')" class="w-8 h-8 rounded-full bg-[#10b981] border-2 border-white shadow ring-2 ring-slate-200"></button>
+              <button type="button" onclick="pickShirtColor('#f59e0b')" class="w-8 h-8 rounded-full bg-[#f59e0b] border-2 border-white shadow ring-2 ring-slate-200"></button>
+              <button type="button" onclick="pickShirtColor('#8b5cf6')" class="w-8 h-8 rounded-full bg-[#8b5cf6] border-2 border-white shadow ring-2 ring-slate-200"></button>
+              <input type="color" id="input-shirt" value="#0ea5e9" class="w-10 h-8 rounded cursor-pointer border border-slate-300" />
+            </div>
+          </div>
+
+          <div class="md:col-span-2 flex items-center justify-between pt-3 border-t border-slate-100">
+            <span id="profile-save-msg" class="text-xs font-semibold text-emerald-700"></span>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow transition">
+              Save Child Profile
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: PARENT LOGS & FIRST-AID -->
+    <section id="section-parent" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Activity Log -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-kid text-lg font-bold text-slate-900">Interaction & Safety Log</h3>
+            <button onclick="resetLogs()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
+              Reset Demo Data
+            </button>
+          </div>
+          <div id="activity-log-list" class="space-y-2 max-h-72 overflow-y-auto text-xs sm:text-sm">
+            <p class="text-slate-500">No actions recorded yet. Explore items in the 2D room to generate logs.</p>
+          </div>
+        </div>
+
+        <!-- Emergency & First-Aid Quick Reference -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h3 class="font-kid text-lg font-bold text-slate-900">Parent First-Aid & Emergency Reference</h3>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm">
+            <p class="font-bold text-rose-900">Burns / Hot Liquids</p>
+            <p class="text-rose-800/90 mt-0.5">Cool the area under running cool (not ice-cold) water for 10–20 minutes. Do not apply butter, toothpaste, or ice directly.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm">
+            <p class="font-bold text-amber-900">Chemical / Cleaning Product Contact</p>
+            <p class="text-amber-800/90 mt-0.5">Flush skin or eyes gently with clean water immediately, keep the product container for label check, and seek medical help.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm">
+            <p class="font-bold text-sky-900">Emergency Contacts (Philippines)</p>
+            <p class="text-sky-800/90 mt-0.5">National Emergency Hotline: <strong>911</strong> • UP-PGH National Poison Management & Control Center: <strong>(02) 8524-1078</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>SafeKid PH</strong> — Pure-Online 2D Child Safety Simulation System</span>
+      <span>Educational & Research Prototype • Always pair digital simulations with real-life adult supervision</span>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: GUIDE & INTERPRETATION -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h2 class="font-kid text-xl font-bold text-slate-900">Guide, How It Works & Interpretation</h2>
+        <button onclick="closeModal('guideModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">1. Ano Ito at Para Saan? (What & Purpose)</h3>
+          <p>Ang <strong>SafeKid PH</strong> ay isang 100% online na 2D simulation web app na walang ikinakabit na physical sensor o device sa bahay. Layunin nitong tulungan ang mga magulang o guardian na i-customize ang profile ng bata at sanayin siya sa pagkilala sa ligtas at mapanganib na bagay sa loob ng bahay.</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">2. Paano Gamitin? (How to Use)</h3>
+          <p>Pumunta sa <strong>Child Profile & Customize</strong> para ilagay ang pangalan, edad (1–12 taon, naka-default sa 7–8 yrs), kasarian, at kulay ng damit. Pagkatapos, pumunta sa <strong>2D Explorer</strong>, pumili ng kwarto, at i-click ang mga gamit upang makita ang paglalakad ng 2D avatar at ang kaukulang babala o ambag.</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">3. Paano Gumagana ang System? (How It Works)</h3>
+          <p>Kapag pinindot ang isang bagay sa 2D room, ina-update ng system ang posisyon ng character, sinusuri kung ito ay <em>Severe Hazard</em>, <em>Caution</em>, o <em>Safe Item</em>, nagpapakita ng warning classification o Sage Green/Light Pink <strong>Ambag</strong>, at itinatala ito sa <strong>Parent Logs & First-Aid</strong>.</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">4. Mahahalagang Paalala (Key Safety Notes)</h3>
+          <p>Ito ay educational simulation at gabay lamang—hindi nito pinapalitan ang aktwal na pagbabantay ng magulang o guardian, ligtas na pagtatago ng kemikal at matutulis na gamit, at agarang paghingi ng tulong medikal sa oras ng aksidente.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+          <h3 class="font-bold text-indigo-950 text-sm sm:text-base">5. Maikling Interpretasyon (Short Interpretation)</h3>
+          <p class="text-indigo-900 mt-1">Ang <strong>Awareness Score</strong> at ang mga naitalang aksyon ay nagsisilbing panimulang sukatan kung gaano kalinaw sa bata ang pagpili ng ligtas na bagay kumpara sa mapanganib na bagay sa simulation. Ang mas mataas na marka at mas kaunting hazard touches ay nagpapakita ng mas malinaw na pag-unawa sa mga paalala, habang ang mga madalas mapindot na hazard ay nagsisilbing gabay para sa magulang kung aling panganib ang kailangang ipaliwanag nang mas mabuti sa totoong buhay.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: APK & SETUP GUIDE -->
+  <div id="apkModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h2 class="font-kid text-xl font-bold text-slate-900">APK Packaging & Web Hosting Guide</h2>
+        <button onclick="closeModal('apkModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <p><strong>1. Web Access:</strong> This app runs directly in any modern browser (Chrome, Edge, Safari) using <code>index.html</code>.</p>
+        <p><strong>2. Turning It Into an Android APK:</strong> Because this is a self-contained web app, you can package it inside an Android WebView wrapper or <strong>Apache Cordova / Capacitor</strong> project by placing <code>index.html</code> inside the app's <code>www</code> / web assets folder and building a debug or release <code>.apk</code> file.</p>
+        <p><strong>3. Sharing Online:</strong> Upload the exported web bundle to a static web host (such as GitHub Pages or Netlify) to give respondents or panelists a direct browser URL.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      child: {
+        name: "Mika",
+        age: 7,
+        gender: "girl",
+        shirtColor: "#0ea5e9"
+      },
+      room: "kitchen",
+      safeCount: 0,
+      hazardCount: 0,
+      logs: []
+    };
+
+    const rooms = {
+      kitchen: {
+        title: "Kusina (Kitchen)",
+        objects: [
+          {
+            id: "hot-pan",
+            label: "Hot Pan",
+            emoji: "🍳",
+            x: "20%",
+            y: "58%",
+            type: "hazard-severe",
+            classification: "CLASS: THERMAL / BURN HAZARD",
+            ambagOrRisk: "Touching a hot pan or stove can cause severe skin burns and blisters.",
+            ageNote: "At ages 7–8, children can reach stove handles more easily—never turn pot handles outward."
+          },
+          {
+            id: "bleach-bottle",
+            label: "Bleach / Cleaner",
+            emoji: "🧴",
+            x: "76%",
+            y: "58%",
+            type: "hazard-severe",
+            classification: "CLASS: CHEMICAL POISONING & IRRITATION",
+            ambagOrRisk: "Household cleaners can irritate eyes, skin, or cause poisoning if touched or swallowed.",
+            ageNote: "Keep cleaning liquids locked high up and never transfer them to drink bottles."
+          },
+          {
+            id: "water-bottle",
+            label: "Water Tumbler",
+            emoji: "🥤",
+            x: "34%",
+            y: "74%",
+            type: "safe-sage",
+            classification: "SAFE ITEM • SAGE GREEN LEGEND",
+            ambagOrRisk: "Ambag sa Bata: Supports healthy hydration, focus, and daily wellness.",
+            ageNote: "Drinking water regularly helps elementary-aged kids stay energized and alert."
+          },
+          {
+            id: "fruit-bowl",
+            label: "Fresh Banana",
+            emoji: "🍌",
+            x: "66%",
+            y: "74%",
+            type: "safe-pink",
+            classification: "SAFE ITEM • LIGHT PINK LEGEND",
+            ambagOrRisk: "Ambag sa Bata: Encourages healthy snacking and balanced nutrition habits.",
+            ageNote: "Choosing healthy snacks builds positive daily routines at home."
+          }
+        ]
+      },
+      living: {
+        title: "Sala (Living Room)",
+        objects: [
+          {
+            id: "wall-socket",
+            label: "Wall Outlet",
+            emoji: "🔌",
+            x: "18%",
+            y: "60%",
+            type: "hazard-severe",
+            classification: "CLASS: ELECTRICAL SHOCK HAZARD",
+            ambagOrRisk: "Poking fingers or metal objects into an electrical outlet can cause electric shock.",
+            ageNote: "Keep hands dry and use outlet covers on unused sockets."
+          },
+          {
+            id: "sharp-corner",
+            label: "Sharp Table Edge",
+            emoji: "📐",
+            x: "78%",
+            y: "60%",
+            type: "hazard-caution",
+            classification: "CLASS: IMPACT / BLUNT INJURY CAUTION",
+            ambagOrRisk: "Running fast near hard table corners can cause bumps, bruises, or cuts.",
+            ageNote: "Walk instead of running indoors, especially near furniture edges."
+          },
+          {
+            id: "storybook",
+            label: "Storybook",
+            emoji: "📘",
+            x: "35%",
+            y: "75%",
+            type: "safe-pink",
+            classification: "SAFE ITEM • LIGHT PINK LEGEND",
+            ambagOrRisk: "Ambag sa Bata: Builds reading skills, imagination, and calm focus.",
+            ageNote: "Reading storybooks is a safe, enriching activity for 7–8 year olds."
+          },
+          {
+            id: "soft-ball",
+            label: "Soft Foam Ball",
+            emoji: "⚽",
+            x: "65%",
+            y: "75%",
+            type: "safe-sage",
+            classification: "SAFE ITEM • SAGE GREEN LEGEND",
+            ambagOrRisk: "Ambag sa Bata: Supports motor coordination and active, safe play.",
+            ageNote: "Use soft balls in open spaces away from fragile glass or lamps."
+          }
+        ]
+      },
+      bathroom: {
+        title: "Banyo (Bathroom)",
+        objects: [
+          {
+            id: "wet-floor",
+            label: "Wet Slippery Floor",
+            emoji: "💧",
+            x: "22%",
+            y: "62%",
+            type: "hazard-caution",
+            classification: "CLASS: SLIP & FALL HAZARD",
+            ambagOrRisk: "Soapy or wet tiles can easily cause slipping and falling.",
+            ageNote: "Wear non-slip slippers or step carefully when bathroom floors are wet."
+          },
+          {
+            id: "medicine-box",
+            label: "Medicine Bottle",
+            emoji: "💊",
+            x: "76%",
+            y: "60%",
+            type: "hazard-severe",
+            classification: "CLASS: MEDICATION MISUSE / OVERDOSE RISK",
+            ambagOrRisk: "Taking medicine without an adult can be dangerous even if pills look like candy.",
+            ageNote: "Only a parent, guardian, or doctor should give medicine."
+          },
+          {
+            id: "hand-soap",
+            label: "Handwashing Soap",
+            emoji: "🧼",
+            x: "36%",
+            y: "75%",
+            type: "safe-sage",
+            classification: "SAFE ITEM • SAGE GREEN LEGEND",
+            ambagOrRisk: "Ambag sa Bata: Promotes proper hygiene and prevents germs and illness.",
+            ageNote: "Washing hands with soap and water is a key healthy habit."
+          },
+          {
+            id: "art-pad",
+            label: "Drawing Pad",
+            emoji: "🎨",
+            x: "64%",
+            y: "75%",
+            type: "safe-pink",
+            classification: "SAFE ITEM • LIGHT PINK LEGEND",
+            ambagOrRisk: "Ambag sa Bata: Encourages creative expression and self-confidence.",
+            ageNote: "Creative activities help children express ideas safely."
+          }
+        ]
+      }
+    };
+
+    function getAgeStage(age) {
+      if (age <= 3) return "Toddler / Early Explorer";
+      if (age <= 6) return "Preschool / Young Learner";
+      if (age <= 9) return "Early Elementary Explorer";
+      return "Pre-Teen / Independent Learner";
+    }
+
+    function render2DChildSVG() {
+      const { gender, shirtColor, age } = state.child;
+      // Slight scale adjustment for 7-8 yrs vs younger/older
+      const scale = age <= 4 ? 0.88 : age >= 10 ? 1.06 : 1.0;
+
+      const hairAndAccessory = gender === "girl"
+        ? `
+          <!-- Girl Hair & Ribbon -->
+          <path d="M22 22 C22 8, 58 8, 58 22 L61 42 L53 42 L52 25 C52 16, 28 16, 28 25 L27 42 L19 42 Z" fill="#3b2314"/>
+          <path d="M36 11 L44 7 L43 14 Z" fill="#f472b6"/>
+        `
+        : `
+          <!-- Boy Short Hair -->
+          <path d="M23 24 C24 9, 56 9, 57 24 C50 17, 30 17, 23 24 Z" fill="#2c1d11"/>
+        `;
+
+      const bottomOutfit = gender === "girl"
+        ? `
+          <!-- Skirt + Legs -->
+          <path d="M27 56 L53 56 L57 70 L23 70 Z" fill="#1e293b"/>
+          <rect x="31" y="70" width="6" height="22" rx="3" fill="#fcd3b5"/>
+          <rect x="43" y="70" width="6" height="22" rx="3" fill="#fcd3b5"/>
+        `
+        : `
+          <!-- Shorts + Legs -->
+          <path d="M28 56 L52 56 L53 71 L42 71 L40 63 L38 71 L27 71 Z" fill="#1e3a8a"/>
+          <rect x="30" y="71" width="7" height="21" rx="3" fill="#fcd3b5"/>
+          <rect x="43" y="71" width="7" height="21" rx="3" fill="#fcd3b5"/>
+        `;
+
+      document.getElementById("avatar-svg-container").innerHTML = `
+        <svg width="${Math.round(80 * scale)}" height="${Math.round(104 * scale)}" viewBox="0 0 80 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Shadow -->
+          <ellipse cx="40" cy="99" rx="18" ry="4" fill="rgba(15,23,42,0.18)"/>
+          <!-- Arms -->
+          <path d="M25 40 L15 55" stroke="#fcd3b5" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M55 40 L65 55" stroke="#fcd3b5" stroke-width="6.5" stroke-linecap="round"/>
+          <!-- Shirt (7-8 yr elementary proportion) -->
+          <rect x="26" y="37" width="28" height="21" rx="7" fill="${shirtColor}"/>
+          <!-- Head -->
+          <circle cx="40" cy="24" r="14.5" fill="#fcd3b5"/>
+          ${hairAndAccessory}
+          <!-- Eyes & Smile -->
+          <circle cx="35" cy="25" r="2" fill="#0f172a"/>
+          <circle cx="45" cy="25" r="2" fill="#0f172a"/>
+          <path d="M36 31 Q40 35 44 31" stroke="#0f172a" stroke-width="2" stroke-linecap="round" fill="none"/>
+          <!-- Lower Body -->
+          ${bottomOutfit}
+          <!-- Shoes -->
+          <rect x="28" y="90" width="12" height="6" rx="3" fill="#334155"/>
+          <rect x="40" y="90" width="12" height="6" rx="3" fill="#334155"/>
+        </svg>
+      `;
+    }
+
+    function updateSummaryStrip() {
+      const { name, age, gender } = state.child;
+      const genderLabel = gender === "girl" ? "Girl" : "Boy";
+      document.getElementById("strip-child-info").textContent = `${name} (${age} yrs • ${genderLabel})`;
+      document.getElementById("strip-stage-badge").textContent = getAgeStage(age);
+      document.getElementById("avatar-name-tag").textContent = `${name}, ${age}`;
+
+      document.getElementById("stat-safe").textContent = state.safeCount;
+      document.getElementById("stat-hazard").textContent = state.hazardCount;
+
+      const total = state.safeCount + state.hazardCount;
+      const score = total === 0 ? 100 : Math.max(0, Math.round((state.safeCount / total) * 100));
+      document.getElementById("stat-score").textContent = `${score}%`;
+    }
+
+    function selectRoom(roomKey) {
+      state.room = roomKey;
+      const room = rooms[roomKey];
+      document.getElementById("room-title-badge").textContent = room.title;
+
+      document.querySelectorAll(".room-btn").forEach(btn => {
+        btn.className = "room-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50";
+      });
+      document.getElementById(`room-btn-${roomKey}`).className = "room-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow";
+
+      // Reset avatar banners
+      document.getElementById("avatar-warning-sign").classList.add("hidden");
+      document.getElementById("avatar-safe-sign").classList.add("hidden");
+      document.getElementById("child-avatar-wrapper").style.left = "46%";
+      document.getElementById("child-avatar-wrapper").style.top = "56%";
+
+      renderRoomObjects();
+    }
+
+    function renderRoomObjects() {
+      const layer = document.getElementById("room-objects-layer");
+      const room = rooms[state.room];
+      layer.innerHTML = "";
+
+      room.objects.forEach(obj => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.style.left = obj.x;
+        el.style.top = obj.y;
+        el.className = " -translate-x-1/2 -translate-y-1/2 absolute flex flex-col items-center bg-white/95 hover:bg-white px-3 py-2 rounded-2xl border-2 border-slate-300 hover:border-slate-500 shadow-md transition cursor-pointer";
+        el.innerHTML = `
+          <span class="text-2xl sm:text-3xl">${obj.emoji}</span>
+          <span class="text-[11px] font-bold text-slate-800 mt-0.5 whitespace-nowrap">${obj.label}</span>
+        `;
+        el.onclick = () => handleObjectClick(obj);
+        layer.appendChild(el);
+      });
+    }
+
+    function handleObjectClick(obj) {
+      const avatar = document.getElementById("child-avatar-wrapper");
+      const warnSign = document.getElementById("avatar-warning-sign");
+      const warnText = document.getElementById("avatar-warning-text");
+      const safeSign = document.getElementById("avatar-safe-sign");
+
+      // Walk avatar toward the selected object
+      avatar.style.left = obj.x;
+      avatar.style.top = `calc(${obj.y} + 24px)`;
+
+      const card = document.getElementById("feedback-card");
+      const icon = document.getElementById("feedback-icon");
+      const title = document.getElementById("feedback-title");
+      const subtitle = document.getElementById("feedback-subtitle");
+      const badge = document.getElementById("feedback-badge");
+      const body = document.getElementById("feedback-body");
+
+      const isHazard = obj.type.startsWith("hazard");
+
+      if (isHazard) {
+        state.hazardCount += 1;
+        safeSign.classList.add("hidden");
+        warnText.textContent = obj.type === "hazard-severe" ? "SEVERE HAZARD!" : "CAUTION!";
+        warnSign.classList.remove("hidden");
+
+        const severe = obj.type === "hazard-severe";
+        card.className = severe
+          ? "rounded-2xl border-2 border-rose-300 bg-rose-50/70 p-4 sm:p-5 shadow-sm transition-all"
+          : "rounded-2xl border-2 border-amber-300 bg-amber-50/70 p-4 sm:p-5 shadow-sm transition-all";
+        icon.textContent = severe ? "🚨" : "⚠️";
+        title.textContent = `${obj.label} — Hazard Detected`;
+        subtitle.textContent = `${state.child.name} (Age ${state.child.age}) interacted with a potentially risky item.`;
+        badge.className = severe
+          ? "self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-rose-600 text-white"
+          : "self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950";
+        badge.textContent = obj.classification;
+
+        body.innerHTML = `
+          <p><strong>Risk Description:</strong> ${obj.ambagOrRisk}</p>
+          <p><strong>Age Context (${state.child.age} yrs):</strong> ${obj.ageNote}</p>
+        `;
+      } else {
+        state.safeCount += 1;
+        warnSign.classList.add("hidden");
+        safeSign.classList.remove("hidden");
+
+        const isSage = obj.type === "safe-sage";
+        card.className = isSage
+          ? "rounded-2xl border-2 border-[#8fb996] bg-[#e6f2e8] p-4 sm:p-5 shadow-sm transition-all"
+          : "rounded-2xl border-2 border-[#f4a8c7] bg-[#fce7f3] p-4 sm:p-5 shadow-sm transition-all";
+        icon.textContent = isSage ? "🌿" : "🌸";
+        title.textContent = `${obj.label} — Safe Item`;
+        subtitle.textContent = `${state.child.name} (Age ${state.child.age}) chose a safe household item.`;
+        badge.className = isSage
+          ? "self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-[#8fb996] text-slate-950"
+          : "self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold bg-[#f4a8c7] text-slate-950";
+        badge.textContent = obj.classification;
+
+        body.innerHTML = `
+          <p><strong>Positive Contribution (Ambag):</strong> ${obj.ambagOrRisk}</p>
+          <p><strong>Age Context (${state.child.age} yrs):</strong> ${obj.ageNote}</p>
+        `;
+      }
+
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.logs.unshift({
+        time: now,
+        childName: state.child.name,
+        age: state.child.age,
+        room: rooms[state.room].title,
+        item: obj.label,
+        isHazard,
+        classification: obj.classification
+      });
+
+      updateSummaryStrip();
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const list = document.getElementById("activity-log-list");
+      if (state.logs.length === 0) {
+        list.innerHTML = `<p class="text-slate-500">No actions recorded yet. Explore items in the 2D room to generate logs.</p>`;
+        return;
+      }
+
+      list.innerHTML = state.logs.map(entry => `
+        <div class="p-2.5 rounded-xl border ${entry.isHazard ? "bg-rose-50 border-rose-200" : "bg-[#e6f2e8]/60 border-[#8fb996]/60"} flex items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-slate-900">${entry.childName} (${entry.age}y)</span>
+            <span class="text-slate-600"> touched <strong>${entry.item}</strong> in ${entry.room}</span>
+            <div class="text-[11px] font-semibold ${entry.isHazard ? "text-rose-700" : "text-[#2f5236]"}">${entry.classification}</div>
+          </div>
+          <span class="text-[11px] text-slate-500 whitespace-nowrap">${entry.time}</span>
+        </div>
+      `).join("");
+    }
+
+    function resetLogs() {
+      state.safeCount = 0;
+      state.hazardCount = 0;
+      state.logs = [];
+      updateSummaryStrip();
+      renderLogs();
+    }
+
+    function pickShirtColor(hex) {
+      document.getElementById("input-shirt").value = hex;
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      const nameVal = document.getElementById("input-name").value.trim() || "Child";
+      const ageVal = Math.min(12, Math.max(1, parseInt(document.getElementById("input-age").value, 10) || 7));
+      const genderVal = document.querySelector('input[name="gender"]:checked').value;
+      const shirtVal = document.getElementById("input-shirt").value;
+
+      state.child = {
+        name: nameVal,
+        age: ageVal,
+        gender: genderVal,
+        shirtColor: shirtVal
+      };
+
+      render2DChildSVG();
+      updateSummaryStrip();
+
+      const msg = document.getElementById("profile-save-msg");
+      msg.textContent = `Saved profile for ${nameVal} (Age ${ageVal}).`;
+      setTimeout(() => { msg.textContent = ""; }, 3000);
+    }
+
+    function switchTab(tabName) {
+      ["explorer", "profile", "parent"].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle("hidden", t !== tabName);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tabName
+          ? "tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white shadow-sm whitespace-nowrap"
+          : "tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap";
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    // Initialize defaults
+    document.getElementById("input-name").value = state.child.name;
+    document.getElementById("input-age").value = state.child.age;
+    document.getElementById("gender-girl").checked = true;
+    document.getElementById("input-shirt").value = state.child.shirtColor;
+
+    render2DChildSVG();
+    updateSummaryStrip();
+    selectRoom("kitchen");
+    renderLogs();
+  </script>
+</body>
+</html>
